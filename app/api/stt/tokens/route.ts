@@ -13,6 +13,7 @@ import {
 import { CREDIT_ACTION_COSTS, PLAN_MONTHLY_CREDITS as PLAN_CAPS, creditsAfterMonthlyReset, nextMonthStartISO as nextResetISO } from "../../../../data/productFacts";
 import { chargeCap, DAILY_TALK_WITHOUT_MAYA, hasMaya, mayaAccess, mockConversationAllowed, mockStepsFree, usedToday } from "../../../lib/paid-plan";
 import { listeningPeriod } from "../../../lib/listening-period";
+import { MINUTES_THROUGH_FIELD, minutesForAnswer } from "../../../../data/interviewMinutes";
 
 export const dynamic = "force-dynamic";
 
@@ -539,8 +540,18 @@ async function checkAndDeductCreditsCore(
       const snap     = await tx.get(userRef);
       if (!snap.exists) return { allowed: false, remaining: 0 };
       const userData = snap.data() ?? {};
-      // Bought interview minutes (India) pay for live interview answers only; mock interview modes are charged.
-      if (mode === LIVE_MODE && Number(userData.minutesBalance ?? 0) > 0) return { allowed: true, remaining: -1 };
+      // Bought interview minutes (India) pay for live interview answers only; mock interview modes are charged. The
+      // minutes since the last charge come off the balance here, whatever the app reports.
+      const minutesBalance = Number(userData.minutesBalance ?? 0);
+      if (mode === LIVE_MODE && minutesBalance > 0) {
+        const [due, through] = minutesForAnswer(Number(userData[MINUTES_THROUGH_FIELD] ?? 0), Date.now());
+        if (due > 0) tx.update(userRef, {
+          minutesBalance: Math.max(0, minutesBalance - due),
+          [MINUTES_THROUGH_FIELD]: through,
+          lastListeningAt: FieldValue.serverTimestamp(),
+        });
+        return { allowed: true, remaining: -1 };
+      }
       const plan     = userData.plan || "free";
       const cap      = PLAN_MONTHLY_CREDITS[plan] ?? PLAN_MONTHLY_CREDITS.free;
       let   credits  = typeof userData.credits === "number" ? userData.credits : cap;

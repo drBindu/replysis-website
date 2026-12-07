@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { spendMinutes } from "../../../../data/interviewMinutes";
+import { MINUTES_THROUGH_FIELD, minutesForReport, spendMinutes } from "../../../../data/interviewMinutes";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
@@ -129,12 +129,17 @@ export async function POST(req: Request) {
       let used = period === null ? Math.max(0, Number(data.audioMinutesUsed ?? 0)) : 0;
 
       // Bought interview minutes (India) are spent first; only the rest counts toward the month.
+      // A live report only charges the part of its time that answers have not already charged (security audit 2026-12-07).
       const owned = Math.max(0, Number(data.minutesBalance ?? 0));
-      const [balance, toMonth] = live ? spendMinutes(owned, minutes) : [owned, minutes];
+      const [uncovered, through] = live
+        ? minutesForReport(Number(data[MINUTES_THROUGH_FIELD] ?? 0), Date.now(), minutes)
+        : [minutes, 0];
+      const [balance, toMonth] = live ? spendMinutes(owned, uncovered) : [owned, minutes];
       used += toMonth;
       if (snap.exists) tx.update(userRef, {
         audioMinutesUsed: used,
         ...(minutes > 0 ? { minutesBalance: balance } : {}),
+        ...(minutes > 0 && live ? { [MINUTES_THROUGH_FIELD]: through } : {}),
         ...(period !== null ? { audioMinutesPeriodMs: period } : {}),
       });
 

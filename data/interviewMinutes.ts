@@ -62,3 +62,29 @@ export function spendMinutes(balance: number, add: number): [number, number] {
   const fromBalance = Math.min(b, a);
   return [b - fromBalance, a - fromBalance];
 }
+
+// Bought minutes are charged by the server, not only by the app's reports (security audit, 2026-12-07): the balance only
+// went down when the app reported, so never reporting, or reporting live listening as a mock, made answers free for
+// ever from the smallest pack. One timeline per account, shared with the backend (FirestoreCreditsService
+// minutesForAnswer and minutesForReport, same field): the moment the bought minutes are paid up to.
+export const MINUTES_THROUGH_FIELD = "minutesChargedThrough";
+export const MINUTES_SESSION_GAP_MS = 10 * 60_000;
+
+/** For an answer at now: [minutes to charge, new charged through]. A pause past the gap is a new session of one minute. */
+export function minutesForAnswer(chargedThrough: number, now: number): [number, number] {
+  const through = Number.isFinite(chargedThrough) ? chargedThrough : 0;
+  if (through <= 0 || now - through > MINUTES_SESSION_GAP_MS) return [1, now + 60_000];
+  if (now <= through) return [0, through];
+  const minutes = Math.ceil((now - through) / 60_000);
+  return [minutes, through + minutes * 60_000];
+}
+
+/** For a report of add minutes ending at now: [minutes answers have not already charged, new charged through]. */
+export function minutesForReport(chargedThrough: number, now: number, add: number): [number, number] {
+  const through = Number.isFinite(chargedThrough) ? chargedThrough : 0;
+  const a = Math.max(0, Number.isFinite(add) ? add : 0);
+  if (a === 0) return [0, through];
+  const from = Math.max(now - a * 60_000, through);
+  if (from >= now) return [0, through];
+  return [Math.min(a, Math.ceil((now - from) / 60_000)), Math.max(through, now)];
+}

@@ -371,7 +371,7 @@ export default function AccountPage() {
             <div className="mt-7 space-y-4">
               {[
                 [History, "Invoices", hasBillingAccount ? "Available in your secure Stripe portal" : "Created after your first paid checkout"],
-                [CalendarClock, "Subscription", profile?.planSource === "trial" ? `Free trial, ends ${formatDate(profile?.passExpiresAt)}` : profile?.planSource === "pass" ? `Paid once, ends ${formatDate(profile?.passExpiresAt)}` : isCanceling ? `Access continues until ${formatDate(profile?.stripeCurrentPeriodEnd)}` : isPaid ? "Renews according to your selected billing period" : "No active paid subscription"],
+                [CalendarClock, "Subscription", profile?.planSource === "trial-pending" ? "Verify your email to start your free trial" : profile?.planSource === "trial" ? `Free trial, ends ${formatDate(profile?.passExpiresAt)}` : profile?.planSource === "pass" ? `Paid once, ends ${formatDate(profile?.passExpiresAt)}` : isCanceling ? `Access continues until ${formatDate(profile?.stripeCurrentPeriodEnd)}` : isPaid ? "Renews according to your selected billing period" : "No active paid subscription"],
                 [ShieldCheck, "Payment details", "Stored and processed by Stripe, not Replysis"],
               ].map(([Icon, label, value]) => {
                 const ItemIcon = Icon as typeof History;

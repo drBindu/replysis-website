@@ -45,9 +45,36 @@ function countryFields(country: string | null): Record<string, unknown> {
   return country ? { country, countrySeenAt: FieldValue.serverTimestamp() } : {};
 }
 
-async function ensureUserProfile(uid: string, email: string, displayName: string, country: string | null) {
+// The Pro trial (productFacts TRIAL_*). creditsResetDate sits a day past the end so a monthly refill can never extend it;
+// the server's PassExpiryService ends it.
+function trialFields(): Record<string, unknown> {
+  const trialEnd = new Date(Date.now() + TRIAL_DAYS * 86_400_000);
+  return {
+    plan: "pro",
+    planSource: "trial",
+    passExpiresAt: trialEnd.toISOString(),
+    trialStartedAt: FieldValue.serverTimestamp(),
+    audioMinutesAllowance: TRIAL_AUDIO_MINUTES,
+    credits: TRIAL_CREDITS,
+    creditsUsed: 0,
+    creditsResetDate: new Date(trialEnd.getTime() + 86_400_000).toISOString(),
+  };
+}
+
+// Security audit 2026-12-07: an email and password sign-up got the whole trial before the address was proved, so a script
+// could make throwaway accounts for free answers. Such an account starts on Free and gets the trial once the email is
+// verified (Google sign-ins are verified already). The record says "trial-pending" until then.
+const TRIAL_PENDING = "trial-pending";
+
+async function ensureUserProfile(uid: string, email: string, displayName: string, country: string | null, emailVerified: boolean) {
   const db = getFirestore();
   const ref = db.collection("users").doc(uid);
+
+  // A token made before the person clicked the link still says unverified, so a waiting account asks Firebase itself.
+  const before = await ref.get();
+  const verified = emailVerified
+    || (before.exists && before.data()?.planSource === TRIAL_PENDING
+        && await getAuth().getUser(uid).then((u) => u.emailVerified).catch(() => false));
 
   await db.runTransaction(async (transaction) => {
     const snapshot = await transaction.get(ref);
@@ -59,26 +86,23 @@ async function ensureUserProfile(uid: string, email: string, displayName: string
       if (!data.email && email) update.email = email;
       // "User" is only the placeholder: sign-up sets the real name a moment after the first profile write.
       if (!data.displayName || (data.displayName === "User" && displayName)) update.displayName = displayName || "User";
+      if (data.planSource === TRIAL_PENDING && verified) Object.assign(update, trialFields());
       transaction.update(ref, update);
       return;
     }
 
-    // A new account starts on the Pro trial (productFacts TRIAL_*). creditsResetDate sits a day past the end so a monthly
-    // refill can never extend it; the server's PassExpiryService ends it.
-    const trialEnd = new Date(Date.now() + TRIAL_DAYS * 86_400_000);
     transaction.create(ref, {
       uid,
       email,
       displayName: displayName || "User",
-      plan: "pro",
-      planSource: "trial",
-      passExpiresAt: trialEnd.toISOString(),
-      trialStartedAt: FieldValue.serverTimestamp(),
-      audioMinutesAllowance: TRIAL_AUDIO_MINUTES,
-      credits: TRIAL_CREDITS,
-      creditsUsed: 0,
+      ...(verified ? trialFields() : {
+        plan: "free",
+        planSource: TRIAL_PENDING,
+        credits: PLAN_MONTHLY_CREDITS.free,
+        creditsUsed: 0,
+        creditsResetDate: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+      }),
       purchasedCredits: 0,
-      creditsResetDate: new Date(trialEnd.getTime() + 86_400_000).toISOString(),
       stripeCustomerId: null,
       stripeSubscriptionId: null,
       stripeSubscriptionStatus: null,
@@ -127,6 +151,7 @@ export async function POST(req: Request) {
       typeof decodedToken.email === "string" ? decodedToken.email : "",
       typeof decodedToken.name === "string" ? decodedToken.name : "User",
       await countryOf(req.headers).catch(() => null),
+      decodedToken.email_verified === true,
     );
   } catch (error) {
     console.error("[auth-session] User profile initialization failed", (error as Error)?.name ?? "Error");

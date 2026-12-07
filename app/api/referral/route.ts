@@ -96,6 +96,11 @@ export async function POST(req: Request) {
   const referrerRef = found.docs[0].ref;
   if (referrerRef.id === uid) return NextResponse.json({ rewarded: false, reason: "self" });
 
+  // Throwaway email accounts could each claim a friend's code and hand that friend free answers (security audit
+  // 2026-12-07). Only an account whose email is proved can claim; the page keeps the code and tries again after.
+  const verified = await getAuth().getUser(uid).then((u) => u.emailVerified).catch(() => false);
+  if (!verified) return NextResponse.json({ rewarded: false, reason: "verify" });
+
   const meRef = db.collection("users").doc(uid);
   const claimRef = db.collection("referral_claims").doc(uid);   // one claim per new account, ever
 

@@ -38,8 +38,9 @@ export default function ReferralCapture() {
           body: JSON.stringify({ code }),
         });
         const data = await res.json().catch(() => ({}));
-        // Settled either way (rewarded, already claimed, too old, own code): do not ask again.
-        if (res.ok && data.reason !== "no-profile") window.localStorage.removeItem(KEY);
+        // Settled either way (rewarded, already claimed, too old, own code): do not ask again. An email not verified yet
+        // keeps the code for the next visit.
+        if (res.ok && data.reason !== "no-profile" && data.reason !== "verify") window.localStorage.removeItem(KEY);
       } catch { /* tried again on the next visit */ }
     })();
     return () => { cancelled = true; };
