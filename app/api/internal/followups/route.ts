@@ -6,6 +6,7 @@
 // website copies can never both send), and none to anyone already getting answers, anyone who unsubscribed, or test
 // accounts. Every email has the one-click unsubscribe line (sendMails).
 import { NextResponse } from "next/server";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore, Timestamp } from "firebase-admin/firestore";
 import { ensureAdmin } from "../../../lib/verify-user";
@@ -85,10 +86,19 @@ The Replysis team`,
   };
 }
 
+// Compared in constant time, so the timer's token cannot be guessed one character at a time (security audit 2026-12-07).
+// Both sides are hashed first, so different lengths compare safely too.
+function sameToken(given: string, expected: string): boolean {
+  if (!given || !expected) return false;
+  const a = createHash("sha256").update(given).digest();
+  const b = createHash("sha256").update(expected).digest();
+  return timingSafeEqual(a, b);
+}
+
 export async function POST(req: Request) {
   if (!ensureAdmin()) return NextResponse.json({ error: "not configured" }, { status: 503 });
   const token = req.headers.get("x-followup-token") || "";
-  if (!token || token !== unsubscribeToken("followup-timer")) return NextResponse.json({ error: "not found" }, { status: 404 });
+  if (!sameToken(token, unsubscribeToken("followup-timer"))) return NextResponse.json({ error: "not found" }, { status: 404 });
   if (!mailConfigured()) return NextResponse.json({ error: "no email key" }, { status: 503 });
   const dry = new URL(req.url).searchParams.get("dry") === "1";
 
