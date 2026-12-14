@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Check, Download, Globe, Laptop, Loader2, LogIn, Mail, Mic2, Smartphone } from "lucide-react";
 import { useAuth } from "../../components/AuthProvider";
 import { PageFooter, PageHeader } from "../../components/PageShell";
-import { MAC_DOWNLOAD, WINDOWS_DIRECT_DOWNLOAD, WINDOWS_DOWNLOAD } from "../lib/downloads";
+import { MAC_DOWNLOAD, WINDOWS_DIRECT_DOWNLOAD } from "../lib/downloads";
 import { TRIAL_ANSWERS, TRIAL_DAYS } from "../../data/productFacts";
 import "../home-v2.css";
 
@@ -34,10 +34,8 @@ export default function StartPage() {
   useEffect(() => { setDevice(detectDevice()); }, []);
 
   const download = async (os: "win" | "win-direct" | "mac") => {
-    // The Store listing is a page and opens in a tab; the other two are files.
-    if (os === "win") {
-      window.open(WINDOWS_DOWNLOAD, "_blank", "noopener,noreferrer");
-    } else {
+    // Both Windows routes are the signed installer now; the Store is no longer linked (2026-12-14).
+    {
       const a = document.createElement("a");
       a.href = os === "mac" ? MAC_DOWNLOAD : WINDOWS_DIRECT_DOWNLOAD;
       a.download = os === "mac" ? "InterviewCopilot-mac.dmg" : "Replysis-win-Setup.exe";
@@ -119,14 +117,6 @@ export default function StartPage() {
                 <Download className="h-5 w-5" />
                 {started ? "Download again" : `Download for ${osName}`}
               </button>
-              {device === "win" && (
-                <p className="mt-3 text-center text-xs text-slate-500">
-                  Prefer the store?{" "}
-                  <button type="button" onClick={() => download("win")} className="font-bold text-[#1C7A3E] underline-offset-2 hover:underline">
-                    Get it from Microsoft Store
-                  </button>
-                </p>
-              )}
               {started && (
                 <p role="status" className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
                   Your download has started. When it finishes, open the file from your Downloads folder to install.

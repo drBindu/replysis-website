@@ -4,6 +4,7 @@ import Link from "next/link";
 import BrandIcon from "./BrandIcon";
 import SocialLinks from "./SocialLinks";
 import { TRIAL_DAYS } from "../data/productFacts";
+import { WINDOWS_DIRECT_DOWNLOAD } from "../app/lib/downloads";
 
 const GROUPS = [
   {
@@ -30,7 +31,7 @@ const GROUPS = [
     title: "Support",
     links: [
       { label: "Contact support", href: "mailto:support@replysis.com" },
-      { label: "Get it on the Microsoft Store", href: "https://apps.microsoft.com/detail/9N13GQC3MKK9" },
+      { label: "Download for Windows", href: WINDOWS_DIRECT_DOWNLOAD },
       { label: "Download for macOS", href: "https://github.com/drBindu/replysis-mac/releases/latest/download/InterviewCopilot-mac.dmg" },
     ],
   },

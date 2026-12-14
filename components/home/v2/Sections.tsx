@@ -163,7 +163,7 @@ export function PlainFacts({ onNav }: { onNav: Nav }) {
         <dl className="hv2-facts">
           <div>
             <dt>Where it runs</dt>
-            <dd>Windows, from the Microsoft Store or as a signed installer, and macOS as a direct download. Updates install themselves.</dd>
+            <dd>Windows as a signed installer and macOS as a direct download. Updates install themselves.</dd>
           </div>
           <div>
             <dt>Works alongside</dt>

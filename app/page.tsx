@@ -15,7 +15,7 @@ import HeroV2 from "../components/home/v2/HeroV2";
 import { WhatItDoes, ScreenReading, PracticeAndResume, PlainFacts, ClosingCta } from "../components/home/v2/Sections";
 
 // Download addresses live in app/lib/downloads.ts (the release step bumps the Windows version there).
-import { WINDOWS_DOWNLOAD, WINDOWS_DIRECT_DOWNLOAD, MAC_DOWNLOAD } from "./lib/downloads";
+import { WINDOWS_DOWNLOAD, MAC_DOWNLOAD } from "./lib/downloads";
 import { safeInternalPath } from "./lib/safe-path";
 
 /**
@@ -150,14 +150,10 @@ export default function Home() {
   };
 
   const download = async (os: "win" | "win-direct" | "mac") => {
-    // The Store listing is a page and opens in a tab; the other two are files
-    // and use the download attribute. Applying that attribute to a Store URL
-    // would ask the browser to save the page rather than open it.
-    if (os === "win") {
-      window.open(WINDOWS_DOWNLOAD, "_blank", "noopener,noreferrer");
-    } else if (os === "win-direct") {
+    // Both Windows routes are the signed installer now; the Store is no longer linked (2026-12-14).
+    if (os === "win" || os === "win-direct") {
       const a = document.createElement("a");
-      a.href     = WINDOWS_DIRECT_DOWNLOAD;
+      a.href     = WINDOWS_DOWNLOAD;
       a.download = "Replysis-win-Setup.exe";
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
     } else {
@@ -258,7 +254,7 @@ export default function Home() {
           <div className="hidden md:flex items-center gap-2 mr-1">
             {(!mounted || detectedOS !== "mac") && (
             <button onClick={() => download("win")}
-              title="Get Replysis for Windows from the Microsoft Store - installs with no security prompt"
+              title="Download Replysis for Windows, signed by Varoxel LLC"
               className="group relative flex items-center gap-1.5 px-3.5 py-1.5 text-[12px] font-bold text-white rounded-full transition-all active:scale-[0.97] whitespace-nowrap overflow-hidden"
               style={{ background: "linear-gradient(135deg, #1C7A3E, #21924A)", boxShadow: "0 2px 10px rgba(26,102,48,0.28)" }}>
               <span className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-500 pointer-events-none"
@@ -266,7 +262,7 @@ export default function Home() {
               <svg className="w-3 h-3 flex-shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M3 3h8.5v8.5H3V3zm9.5 0H21v8.5h-8.5V3zM3 12.5h8.5V21H3v-8.5zm9.5 0H21V21h-8.5v-8.5z"/>
               </svg>
-              Microsoft Store
+              Windows
             </button>
             )}
             {(!mounted || detectedOS !== "win") && (
@@ -435,7 +431,7 @@ export default function Home() {
                   <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <path d="M3 3h8.5v8.5H3V3zm9.5 0H21v8.5h-8.5V3zM3 12.5h8.5V21H3v-8.5zm9.5 0H21V21h-8.5v-8.5z"/>
                   </svg>
-                  Microsoft Store
+                  Windows
                 </button>
                 )}
                 {(!mounted || detectedOS !== "win") && (

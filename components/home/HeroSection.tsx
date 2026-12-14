@@ -52,8 +52,7 @@ export function OSDownloadButtons({ detectedOS, mounted, onDownload, size = "def
   onDownload: (os: "win" | "win-direct" | "mac") => void; size?: "default" | "large";
 }) {
   const cls = size === "large" ? "px-8 py-4 text-base rounded-2xl gap-3" : "px-5 py-2.5 text-sm rounded-xl gap-2";
-  // Keep the Store as the primary Windows route. The signed .exe remains
-  // available as a clearly labelled secondary option.
+  // Windows is the signed installer only; the Store is no longer linked (2026-12-14).
   const btn = (os: "win-direct" | "mac", primary: boolean) => (
     <button key={os} onClick={() => onDownload(os)}
       className={`flex items-center justify-center font-semibold border transition-all active:scale-[0.97] ${cls} ${
@@ -66,27 +65,15 @@ export function OSDownloadButtons({ detectedOS, mounted, onDownload, size = "def
     </button>
   );
 
-  const storeBtn = (primary = false) => (
-    <button key="store" onClick={() => onDownload("win")}
-      className={`flex items-center justify-center font-semibold border transition-all active:scale-[0.97] ${cls} ${
-        primary ? "text-white border-transparent" : "bg-white text-gray-600 border-gray-200 hover:border-zinc-400 hover:text-zinc-900 shadow-sm"
-      }`}
-      style={primary ? { background: "linear-gradient(135deg,#21924A,#21924A)", boxShadow: "0 6px 24px rgba(31,138,62,0.32)" } : undefined}>
-      <StoreIcon className="w-4 h-4 flex-shrink-0" />
-      <span>Get it from Microsoft Store</span>
-    </button>
-  );
-  if (!mounted) return <div className="flex gap-3">{storeBtn(true)}</div>;
+  if (!mounted) return <div className="flex gap-3">{btn("win-direct", true)}</div>;
   return (
     <div className="flex flex-col sm:flex-row gap-3">
       {/* Show ONLY the visitor's own OS. Only fall back to showing both
           when the OS is unknown (Linux / mobile / unrecognized).
-          The Microsoft Store leads for Windows, with the signed .exe offered
-          as the secondary route. Unknown desktop browsers keep the same order
-          and also see the macOS download. */}
+          Unknown desktop browsers also see the macOS download. */}
       {detectedOS === "mac" ? btn("mac", true)
-        : detectedOS === "win" ? <>{storeBtn(true)}{btn("win-direct", false)}</>
-        : <>{storeBtn(true)}{btn("win-direct", false)}{btn("mac", false)}</>}
+        : detectedOS === "win" ? btn("win-direct", true)
+        : <>{btn("win-direct", true)}{btn("mac", false)}</>}
     </div>
   );
 }
